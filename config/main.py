@@ -9626,5 +9626,39 @@ def del_vnet_route(ctx, vnet_name, prefix):
         click.echo("All routes deleted for the VNET {}.".format(vnet_name))
 
 
+#
+# 'controller' group ('config controller ...')
+#
+
+@config.group(cls=clicommon.AbbreviationGroup, name='controller')
+@click.pass_context
+def controller(ctx):
+    """Controller-related configuration tasks"""
+    config_db = ConfigDBConnector()
+    config_db.connect()
+    ctx.obj = {}
+    ctx.obj['config_db'] = config_db
+
+@controller.command('coordinates')
+@click.argument('ip_list', metavar='<ip_list>', type=str, required=True)
+@click.pass_context
+def coordinates(ctx, ip_list):
+    """Configure controller co-ordinates"""
+    config_db = ValidatedConfigDBConnector(ctx.obj['config_db'])
+    controller = {}
+    if ip_list:
+        ip_list = ip_list.split(',')
+        for ip in ip_list:
+            if not clicommon.is_ipaddress(ip):
+                ctx.fail("Invalid IP address coordinates {}".format(ip_list))
+        controller["coordinates"] = ip_list
+
+    try:
+        config_db.set_entry('CONTROLLER', "global", controller)
+    except ValueError as e:
+        ctx.fail("Invalid ConfigDB. Error: {}".format(e))
+    click.echo("CONTROLLER global co-ordinates configured successfully.")
+
+
 if __name__ == '__main__':
     config()
